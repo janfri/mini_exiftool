@@ -1,5 +1,7 @@
 # MiniExiftool ![Test Status](https://github.com/janfri/mini_exiftool/actions/workflows/main.yml/badge.svg)
 
+**SECURITY HINT Please update to 2.15.0. All older versions have a security issue.**
+
 This library is a wrapper for the ExifTool command-line application
 (https://exiftool.org) written by Phil Harvey.
 It provides the full power of ExifTool to Ruby: reading and writing of
