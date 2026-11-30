@@ -147,7 +147,7 @@ puts photo['ISO']
 
 The kind of the parameter `filename_or_io` is determined via duck typing:
 if the argument responds to `to_str` it is interpreted as filename, if it
-responds to `read` it is interpreted es IO instance.
+responds to `read` it is interpreted as IO instance.
 Attention: If you use an IO instance then writing of values is not supported!
 
 Look at the show_speedup_with_fast_option example in the MiniExiftool examples
