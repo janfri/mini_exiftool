@@ -149,13 +149,13 @@ class MiniExiftool
     end
     @values.clear
     @changed_values.clear
-    params = '-j '
-    params << (@opts[:numerical] ? '-n ' : '')
-    params << (@opts[:composite] ? '' : '-e ')
-    params << (@opts[:coord_format] ? "-c #{escape(@opts[:coord_format])}" : '')
-    params << (@opts[:fast] ? '-fast ' : '')
-    params << (@opts[:fast2] ? '-fast2 ' : '')
-    params << generate_encoding_params
+    params = %w(-j)
+    params << '-n' if @opts[:numerical]
+    params << '-e' unless @opts[:composite]
+    params << '-c' << @opts[:coord_format] if @opts[:coord_format]
+    params << '-fast' if @opts[:fast]
+    params << '-fast2' if @opts[:fast2]
+    params += generate_encoding_params
     if run(cmd_gen(params, @filename))
       parse_output
     else
@@ -227,12 +227,12 @@ class MiniExiftool
       original_tag = MiniExiftool.original_tag(tag)
       arr_val = val.kind_of?(Array) ? val : [val]
       arr_val.map! {|e| convert_before_save(e)}
-      params = '-q -P -overwrite_original '
-      params << (arr_val.detect {|x| x.kind_of?(Numeric)} ? '-n ' : '')
-      params << (@opts[:ignore_minor_errors] ? '-m ' : '')
-      params << generate_encoding_params
+      params = %w(-q -P -overwrite_original)
+      params << '-n' if arr_val.detect {|x| x.kind_of?(Numeric)}
+      params << '-m' if @opts[:ignore_minor_errors]
+      params += generate_encoding_params
       arr_val.each do |v|
-        params << %Q(-#{original_tag}=#{escape(v)} )
+        params << "-#{original_tag}=#{v}"
       end
       result = run(cmd_gen(params, temp_filename))
       unless result
@@ -263,11 +263,10 @@ class MiniExiftool
     unless File.exist?(source_filename)
       raise MiniExiftool::Error.new("Source file #{source_filename} does not exist!")
     end
-    params = '-q -P -overwrite_original '
-    tags_params = Array(tags).map {|t| '-' << t.to_s}.join(' ')
-    cmd = [@@cmd, params, '-tagsFromFile', escape(source_filename).encode(@@fs_enc), tags_params.encode('UTF-8'), escape(filename).encode(@@fs_enc)].join(' ')
-    cmd.force_encoding('UTF-8')
-    result = run(cmd)
+    params = %w(-q -P -overwrite_original -tagsFromFile)
+    params << source_filename.to_s.encode(@@fs_enc)
+    params += Array(tags).map {|t| "-#{t}"}
+    result = run(cmd_gen(params, filename))
     reload
     result
   end
@@ -351,7 +350,7 @@ class MiniExiftool
 
   # Returns the version of the ExifTool command-line application.
   def self.exiftool_version
-    Open3.popen3 "#{MiniExiftool.command} -ver" do |_inp, out, _err, _thr|
+    Open3.popen3(MiniExiftool.command, '-ver') do |_inp, out, _err, _thr|
       out.read.chomp!
     end
   rescue SystemCallError
@@ -391,15 +390,15 @@ class MiniExiftool
   private
   ############################################################################
 
-  def cmd_gen arg_str='', filename
-    [+@@cmd, arg_str.encode('UTF-8'), escape(filename.encode(@@fs_enc))].map {|s| s.force_encoding('UTF-8')}.join(' ')
+  def cmd_gen arg_arr=[], filename
+    [@@cmd, *arg_arr.map {|s| s.encode('UTF-8')}, filename.encode(@@fs_enc)]
   end
 
   def run cmd
     if $DEBUG
-      $stderr.puts cmd
+      $stderr.puts cmd.inspect
     end
-    status = Open3.popen3(cmd) do |inp, out, err, thr|
+    status = Open3.popen3(*cmd) do |inp, out, err, thr|
       if @io
         begin
           IO.copy_stream @io, inp
@@ -542,21 +541,11 @@ class MiniExiftool
     tags
   end
 
-  if @@running_on_windows
-    def escape val
-      '"' << val.to_s.gsub(/([\\"`])/, "\\\\\\1") << '"'
-    end
-  else
-    def escape val
-      '"' << val.to_s.gsub(/([\\"$`])/, "\\\\\\1") << '"'
-    end
-  end
-
   def generate_encoding_params
-    params = ''
+    params = []
     @@encoding_types.each do |enc_type|
       if enc_val = @opts[MiniExiftool.encoding_opt(enc_type)]
-        params << "-charset #{enc_type}=#{enc_val} "
+        params << '-charset' << "#{enc_type}=#{enc_val}"
       end
     end
     params

@@ -35,7 +35,7 @@ class TestClassMethods < TestCase
     assert_equal 'exiftool', cmd
     MiniExiftool.command = 'non_existend'
     assert_equal 'non_existend', MiniExiftool.command
-    assert_raises MiniExiftool::Error do
+    assert_raises Errno::ENOENT do
       met = MiniExiftool.new(File.join(File.dirname(__FILE__), 
                                        'data/test.jpg'))
     end
